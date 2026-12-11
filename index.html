@@ -65,8 +65,9 @@ button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]
 .hsearch-go{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:none;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .hsearch-go:hover{background:rgba(0,0,0,.06)}
 .hactions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
-.hact{display:flex;align-items:center;gap:9px;text-decoration:none;padding:8px 10px;border-radius:12px;font-size:12.5px;line-height:1.25;color:var(--ink)}
+.hact{display:flex;align-items:center;gap:10px;text-decoration:none;padding:8px 10px;border-radius:12px;font-size:12.5px;line-height:1.25;color:var(--ink);flex:0 0 auto}
 .hact svg{color:var(--red);flex:0 0 auto}
+.hact .txt{white-space:nowrap;flex:0 0 auto}
 .hact small{display:block;color:var(--ink-2);font-size:11.5px}
 .hact strong{font-size:13.5px}
 .hact:hover{background:var(--surface-2)}
@@ -1327,6 +1328,14 @@ var filtersEl = document.getElementById("filters");
 var sortEl = document.getElementById("sort");
 var currentSort = "relevancia";
 var activeCat = "todos";
+/* Busca e filtro de categoria não se combinam: digitar uma busca volta o
+   filtro para "Todas as categorias"; clicar numa categoria limpa a busca. */
+function clearCategoryFilter(){
+  if (activeCat === "todos") return;
+  activeCat = "todos";
+  var all = filtersEl.querySelectorAll(".fbtn");
+  for (var i=0;i<all.length;i++) all[i].classList.toggle("active", i===0);
+}
 function priceNum(p){
   if (!p.price) return null;
   var n = parseFloat(String(p.price).replace(/\./g,"").replace(",","."));
@@ -1351,6 +1360,7 @@ CATS.forEach(function(c){
   b.innerHTML = "<span>" + c.label + "</span><span style='font-size:12px;color:var(--ink-2);font-weight:700'>" + cnt + "</span>";
   b.setAttribute("type","button");
   b.addEventListener("click", function(){
+    searchEl.value = "";
     activeCat = c.id;
     var all = filtersEl.querySelectorAll(".fbtn");
     for (var i=0;i<all.length;i++) all[i].classList.remove("active");
@@ -1404,7 +1414,7 @@ function render(){
     var items = [];
     PRODUCTS.forEach(function(p){
       if (p.cat!==sec) return;
-      var hay = (p.name + " " + p.code + " " + CATNAME[p.cat]).toLowerCase();
+      var hay = (p.name + " " + p.code + " " + p.desc + " " + CATNAME[p.cat]).toLowerCase();
       if (q && hay.indexOf(q)===-1) return;
       items.push(p);
     });
@@ -1571,7 +1581,7 @@ function updateSuggest(shouldScroll){
   suggestEl.classList.add("open");
   searchEl.setAttribute("aria-expanded","true");
 }
-searchEl.addEventListener("input", function(){ render(); updateSuggest(true); });
+searchEl.addEventListener("input", function(){ clearCategoryFilter(); render(); updateSuggest(true); });
 searchEl.addEventListener("focus", function(){ if ((searchEl.value||"").trim()) updateSuggest(false); });
 searchEl.addEventListener("keydown", function(e){
   if (e.key === "Enter") { e.preventDefault(); closeSuggest(); scrollToResults(); }
@@ -1666,6 +1676,7 @@ function setCat(id){
 }
 function applySearch(term){
   searchEl.value = term;
+  clearCategoryFilter();
   render();
   closeSuggest();
   scrollToResults();
